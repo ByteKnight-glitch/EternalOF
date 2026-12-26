@@ -79,12 +79,13 @@ jobs:
       - name: Build OrangeFox recovery
         shell: bash
         run: |
-          set -eo pipefail
+          set +e
+          set +o pipefail
           cd "$HOME/fox_build"
           export FOX_BUILD_DEVICE=d2s
           source build/envsetup.sh
-          lunch twrp_d2s-eng
-          mka -j"$(nproc --all)" adbd recoveryimage
+          lunch twrp_d2s-eng || exit 1
+          mka -j"$(nproc --all)" adbd recoveryimage || exit 1
 
       - name: Package outputs (img, zip, Odin tar)
         run: |
