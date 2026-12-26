@@ -1,0 +1,115 @@
+name: Build OrangeFox Recovery (d2s)
+
+on:
+  workflow_dispatch:
+    inputs:
+      fox_branch:
+        description: "OrangeFox sync branch"
+        required: true
+        default: "12.1"
+        type: choice
+        options:
+          - "12.1"
+          - "11.0"
+      create_release:
+        description: "Publish build outputs as a GitHub Release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build OrangeFox (${{ inputs.fox_branch || '12.1' }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+
+    steps:
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            "$AGENT_TOOLSDIRECTORY"
+          sudo docker image prune --all --force || true
+          sudo apt-get clean
+          df -h
+
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          path: device_tree
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            aria2 bc bison build-essential ccache cpio curl flex \
+            g++-multilib gcc-multilib git git-lfs gnupg gperf \
+            imagemagick liblz4-tool libncurses5 libssl-dev libxml2 \
+            libxml2-utils lzop pngcrush python3 python-is-python3 \
+            rsync schedtool squashfs-tools xsltproc xz-utils zip zlib1g-dev
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+
+      - name: Sync OrangeFox sources
+        env:
+          FOX_BRANCH: ${{ inputs.fox_branch || '12.1' }}
+        run: |
+          mkdir -p "$HOME/OrangeFox_sync" "$HOME/fox_build"
+          git clone https://gitlab.com/OrangeFox/sync.git "$HOME/OrangeFox_sync/sync"
+          cd "$HOME/OrangeFox_sync/sync"
+          ./orangefox_sync.sh --branch "$FOX_BRANCH" --path "$HOME/fox_build"
+
+      - name: Place device tree
+        run: |
+          mkdir -p "$HOME/fox_build/device/samsung/d2s"
+          cp -a "$GITHUB_WORKSPACE/device_tree/." "$HOME/fox_build/device/samsung/d2s/"
+
+      - name: Build OrangeFox recovery
+        shell: bash
+        run: |
+          set -eo pipefail
+          cd "$HOME/fox_build"
+          export FOX_BUILD_DEVICE=d2s
+          source build/envsetup.sh
+          lunch twrp_d2s-eng
+          mka -j"$(nproc --all)" adbd recoveryimage
+
+      - name: Package outputs (img, zip, Odin tar)
+        run: |
+          OUT_DIR="$HOME/fox_build/out/target/product/d2s"
+          STAGE_DIR="$GITHUB_WORKSPACE/release_out"
+          mkdir -p "$STAGE_DIR"
+
+          cp -v "$OUT_DIR/recovery.img" "$STAGE_DIR/"
+          (cd "$OUT_DIR" && tar -H ustar -c recovery.img > "$STAGE_DIR/OrangeFox-d2s-odin.tar")
+
+          shopt -s nullglob
+          for f in "$OUT_DIR"/OrangeFox-*.zip "$OUT_DIR"/OrangeFox-*.img; do
+            cp -v "$f" "$STAGE_DIR/"
+          done
+
+          ls -lh "$STAGE_DIR"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-d2s-${{ inputs.fox_branch || '12.1' }}-${{ github.run_number }}
+          path: release_out/*
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: ${{ inputs.create_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: OrangeFox d2s (fox_${{ inputs.fox_branch || '12.1' }}) #${{ github.run_number }}
+          files: release_out/*
+          generate_release_notes: true

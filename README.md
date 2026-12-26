@@ -1,36 +1,51 @@
 # OrangeFox Device Tree for Samsung Galaxy Note 10+ (d2s)
 
+OrangeFox Recovery (`fox_12.1`) device tree for the Samsung Galaxy Note 10+ Exynos 9825 (`d2s`) with dynamic partitions support (LineageOS / AOSP).
+
 ## How to build
 
-This device tree was tested and is fully compatible with [minimal-manifest-twrp](https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp).
+### Option 1: GitHub Actions (Recommended)
+1. Go to the **Actions** tab in this repository.
+2. Select **Build OrangeFox Recovery (d2s)** and click **Run workflow**.
+3. Download the generated `recovery.img`, `OrangeFox-*.zip`, and Odin-flashable `OrangeFox-d2s-odin.tar` from the workflow artifacts (or enable **Create GitHub Release**).
 
-1. Set up the build environment following the instructions [here](https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp/blob/twrp-11/README.md#getting-started)
-
-2. In the root folder of the fetched repo, clone the device tree:
+### Option 2: Local build
+1. Sync OrangeFox `fox_12.1` using the official [OrangeFox sync script](https://wiki.orangefox.tech/dev/building):
 
 ```bash
-git clone https://github.com/ByteKnight-glitch/EternityOF.git -b d2s device/samsung/d2s
+mkdir -p ~/OrangeFox_sync
+cd ~/OrangeFox_sync
+git clone https://gitlab.com/OrangeFox/sync.git
+cd sync
+./orangefox_sync.sh --branch 12.1 --path ~/fox_12.1
 ```
 
-3. To build:
+2. Clone this device tree into `device/samsung/d2s`:
 
 ```bash
-. build/envsetup.sh
+cd ~/fox_12.1
+git clone https://github.com/ByteKnight-glitch/EternalOF.git -b d2s device/samsung/d2s
+```
+
+3. Build:
+
+```bash
+export FOX_BUILD_DEVICE=d2s
+source build/envsetup.sh
 lunch twrp_d2s-eng
-mka recoveryimage
+mka adbd recoveryimage
 ```
 
-
+The outputs (`recovery.img` and `OrangeFox-*.zip`) will be generated in `out/target/product/d2s/`.
 
 ## Attribution
-This device tree is based on the Eternity TWRP which is based on the TWRP Open Source Project and has been modified for the Samsung Galaxy Note 10+ (`d2s`).
-
+This device tree is based on the Eternity TWRP / ExtremeXT tree and the TWRP & OrangeFox Open Source Projects, adapted for the Samsung Galaxy Note 10+ (`d2s`).
 
 ## Copyright
 
 ```
 #
-# Copyright (C) 2024 The OrangeFox Recovery Project
+# Copyright (C) 2024-2026 The OrangeFox Recovery Project
 # Portions Copyright (C) 2024 The TWRP Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -39,10 +54,10 @@ This device tree is based on the Eternity TWRP which is based on the TWRP Open S
 #
 #      http://www.apache.org/licenses/LICENSE-2.0
 #
-# Unless required by applicable law or agreed to in writing,
-# software distributed under the License is distributed on an
-# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
-# either express or implied. See the License for the specific
-# language governing permissions and limitations under the License.
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 #
 ```
