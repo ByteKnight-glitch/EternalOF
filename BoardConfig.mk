@@ -51,14 +51,17 @@ BOARD_BOOTIMAGE_PARTITION_SIZE := 61865984
 BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_DTBIMG_PARTITION_SIZE := 8388608
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 67633152
+BOARD_USES_METADATA_PARTITION := true
 
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
+TARGET_USES_MKE2FS := true
 
 BOARD_ROOT_EXTRA_FOLDERS := \
     efs \
     keydata \
     keyrefuge \
+    metadata \
     omr
 
 # Filesystem
@@ -84,54 +87,44 @@ BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
 # Recovery
-TARGET_RECOVERY_PIXEL_FORMAT := ABGR_8888
+TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
 RECOVERY_SDCARD_ON_DATA := true
+BOARD_SUPPRESS_SECURE_ERASE := true
 
-# Use mke2fs to create ext4 images
-TARGET_USES_MKE2FS := true
+# Unpack UPX-compressed init/keystore2 so execmem is not required under vendor_init
+BOARD_RECOVERY_IMAGE_PREPARE += \
+    for f in init keystore2; do \
+        vendor/recovery/tools/upx -q -d $(TARGET_RECOVERY_ROOT_OUT)/system/bin/$$f >/dev/null 2>&1 || true; \
+    done;
 
 # TWRP specific build flags
-TW_DEVICE_VERSION := EternityOF_v1
+TW_DEVICE_VERSION := EternalOF_1.0.0
 TW_THEME := portrait_hdpi
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/panel/brightness"
 TW_MAX_BRIGHTNESS := 25500
 TW_DEFAULT_BRIGHTNESS := 12800
-TW_Y_OFFSET := 130
-TW_H_OFFSET := -130
+TW_BATTERY_PATH := "/sys/class/power_supply/battery"
 TW_NO_REBOOT_BOOTLOADER := true
 TW_HAS_DOWNLOAD_MODE := true
 TW_USE_SERIALNO_PROPERTY_FOR_DEVICE_ID := true
 TW_BACKUP_EXCLUSIONS := /data/fonts/files
-TW_EXTRA_LANGUAGES := true
+TW_EXTRA_LANGUAGES := false
+TW_DEFAULT_LANGUAGE := en
 TW_EXCLUDE_APEX := true
 TW_EXCLUDE_DEFAULT_USB_INIT := true
+TW_ENABLE_FS_COMPRESSION := true
 TW_INCLUDE_NTFS_3G := true
 TW_INCLUDE_LIBRESETPROP := true
 TW_INCLUDE_RESETPROP := true
-TW_INCLUDE_REPACKTOOLS := true
 TW_INCLUDE_LPDUMP := true
 TW_INCLUDE_LPTOOLS := true
-TWRP_INCLUDE_LOGCAT := true
-TARGET_USES_LOGD := true
+TW_INCLUDE_REPACKTOOLS := true
 TW_INCLUDE_FASTBOOTD := true
 
-# OrangeFox specific
-FOX_USE_DATA_RECOVERY_FOR_SETTINGS := 1
+# Logs (keep enabled for debugging)
+TWRP_INCLUDE_LOGCAT := true
+TARGET_USES_LOGD := true
 
-# Disable OTA updater
-OF_NO_OTA := 1
-OF_DISABLE_OTA_MENU := 1
-
-# Optional: strip down size even more
-OF_NO_TREBLE_COMPATIBILITY_CHECK := 1
-OF_NO_MIUI_PATCH_WARNING := 1
-OF_NO_SAMSUNG_SPECIAL := 1
-OF_DISABLE_CUSTOM_THEME := 1
-
-# Samsung Exynos Note 10+ battery
-TW_BATTERY_PATH := "/sys/class/power_supply/battery"
-OF_USE_LEGACY_BATTERY_SERVICES := 1
-# Use LZMA compression for ramdisk
-OF_USE_LZMA_COMPRESSION := 1
-TW_DEFAULT_LANGUAGE := en
+# Ramdisk compression
+LZMA_RAMDISK_TARGETS := recovery
