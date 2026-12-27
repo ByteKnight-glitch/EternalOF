@@ -7,10 +7,16 @@ on late-init
     setprop sys.usb.config adb
 
 on fs
+    install_keyring
     wait /dev/block/platform/13d60000.ufs
     symlink /dev/block/platform/13d60000.ufs /dev/block/bootdevice
-    symlink /dev/block/platform/13d60000.ufs/by-name /dev/block/by-name    
+    symlink /dev/block/platform/13d60000.ufs/by-name /dev/block/by-name
+    mkdir /dev/fox_flash 0755 root root
+    symlink /sys/class/camera/flash/rear_flash /dev/fox_flash/brightness
     start hwservicemanager
+
+on fs && property:ro.boot.super_partition=*
+    symlink /dev/block/by-name/${ro.boot.super_partition} /dev/block/by-name/super
 
 service hwservicemanager /system/bin/hwservicemanager
     user root
