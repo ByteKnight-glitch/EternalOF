@@ -28,7 +28,7 @@ if [ "$1" = "$FDEVICE" ] || [ "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
 
     # OrangeFox build info
     export OF_MAINTAINER="ByteKnight-glitch"
-    export FOX_VARIANT="EternityOF"
+    export FOX_VARIANT="EternalOF"
 
     # Samsung Exynos 9825 (Note 10+ / d2s)
     export FOX_SAMSUNG_DEVICE=1

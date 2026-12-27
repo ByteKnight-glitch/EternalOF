@@ -100,7 +100,7 @@ BOARD_RECOVERY_IMAGE_PREPARE += \
     done;
 
 # TWRP specific build flags
-TW_DEVICE_VERSION := EternityOF_v3
+TW_DEVICE_VERSION := EternalOF_v3
 TW_THEME := portrait_hdpi
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/panel/brightness"
 TW_MAX_BRIGHTNESS := 25500
