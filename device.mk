@@ -9,12 +9,12 @@
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
 # VNDK
-PRODUCT_TARGET_VNDK_VERSION := 31
+PRODUCT_TARGET_VNDK_VERSION := 32
 
 # API
 PRODUCT_SHIPPING_API_LEVEL := 28
 
-# No dynamic partitions
+# No dynamic partitions (d2s uses physical system/vendor/product/odm)
 PRODUCT_USE_DYNAMIC_PARTITIONS := false
 
 # fastbootd
@@ -24,7 +24,7 @@ PRODUCT_PACKAGES += \
     fastbootd
 
 PRODUCT_PRODUCT_PROPERTIES += \
-	ro.fastbootd.available=true
+    ro.fastbootd.available=true
 
 # Screen
 TARGET_SCREEN_WIDTH := 1080

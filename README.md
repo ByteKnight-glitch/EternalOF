@@ -1,30 +1,52 @@
-# TWRP Device Tree for Samsung Galaxy Note 10 (d1)
+# OrangeFox Device Tree for Samsung Galaxy Note 10 (d1)
+
+OrangeFox Recovery (`fox_12.1`) device tree for the Samsung Galaxy Note 10 Exynos 9825 (`d1`) with dynamic partitions support (LineageOS / AOSP).
 
 ## How to build
 
-This device tree was tested and is fully compatible with [minimal-manifest-twrp](https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp).
+### Option 1: GitHub Actions (Recommended)
+1. Go to the **Actions** tab in this repository.
+2. Select **Build OrangeFox Recovery (d1)** and click **Run workflow**.
+3. Download the generated `recovery.img`, `OrangeFox-*.zip`, and Odin-flashable `OrangeFox-d1-odin.tar` from the workflow artifacts (or enable **Create GitHub Release**).
 
-1. Set up the build environment following the instructions [here](https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp/blob/twrp-11/README.md#getting-started)
-
-2. In the root folder of the fetched repo, clone the device tree:
-
-```bash
-git clone https://github.com/Ocin4ever/EternityTWRP.git -b d1 device/samsung/d1
-```
-
-3. To build:
+### Option 2: Local build
+1. Sync OrangeFox `fox_12.1` using the official [OrangeFox sync script](https://wiki.orangefox.tech/dev/building):
 
 ```bash
-. build/envsetup.sh
-lunch twrp_d1-eng
-mka recoveryimage
+mkdir -p ~/OrangeFox_sync
+cd ~/OrangeFox_sync
+git clone https://gitlab.com/OrangeFox/sync.git
+cd sync
+./orangefox_sync.sh --branch 12.1 --path ~/fox_12.1
 ```
+
+2. Clone this device tree into `device/samsung/d1`:
+
+```bash
+cd ~/fox_12.1
+git clone https://github.com/ByteKnight-glitch/EternalOF.git -b d1 device/samsung/d1
+```
+
+3. Build:
+
+```bash
+export FOX_BUILD_DEVICE=d1
+source build/envsetup.sh
+lunch twrp_d2s-eng
+mka adbd recoveryimage
+```
+
+The outputs (`recovery.img` and `OrangeFox-*.zip`) will be generated in `out/target/product/d1/`.
+
+## Attribution
+This device tree is based on the Eternity TWRP / ExtremeXT tree and the TWRP & OrangeFox Open Source Projects, adapted for the Samsung Galaxy Note 10 (`d1`).
 
 ## Copyright
 
 ```
 #
-# Copyright (C) 2024 The TWRP Open Source Project
+# Copyright (C) 2024-2026 The OrangeFox Recovery Project
+# Portions Copyright (C) 2024 The TWRP Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
