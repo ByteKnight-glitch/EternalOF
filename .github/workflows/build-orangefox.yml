@@ -1,4 +1,4 @@
-name: Build OrangeFox Recovery (d2s)
+name: Build OrangeFox Recovery (Note 10 Series)
 
 on:
   push:
@@ -8,6 +8,18 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
+      device:
+        description: "Target device(s) to build"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - "all"
+          - "d2s"
+          - "d1"
+          - "d1xks"
+          - "d2x"
+          - "d2xks"
       fox_branch:
         description: "OrangeFox sync branch"
         required: true
@@ -26,10 +38,32 @@ permissions:
   contents: write
 
 jobs:
+  prepare:
+    name: Select target devices
+    runs-on: ubuntu-22.04
+    outputs:
+      devices: ${{ steps.set-matrix.outputs.devices }}
+    steps:
+      - name: Determine device matrix
+        id: set-matrix
+        env:
+          INPUT_DEVICE: ${{ inputs.device || 'all' }}
+        run: |
+          if [ "$INPUT_DEVICE" = "all" ]; then
+            echo 'devices=["d1","d1xks","d2s","d2x","d2xks"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "devices=[\"$INPUT_DEVICE\"]" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
-    name: Build OrangeFox (${{ inputs.fox_branch || '12.1' }})
+    name: Build EternalOF (${{ matrix.device }} / fox_${{ inputs.fox_branch || '12.1' }})
+    needs: prepare
     runs-on: ubuntu-22.04
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJson(needs.prepare.outputs.devices) }}
 
     steps:
       - name: Free disk space on runner
@@ -46,9 +80,10 @@ jobs:
           sudo apt-get clean
           df -h
 
-      - name: Checkout device tree
+      - name: Checkout device tree (${{ matrix.device }})
         uses: actions/checkout@v4
         with:
+          ref: ${{ matrix.device }}
           path: device_tree
 
       - name: Install build dependencies
@@ -77,29 +112,35 @@ jobs:
           ./orangefox_sync.sh --branch "$FOX_BRANCH" --path "$HOME/fox_build"
 
       - name: Place device tree
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
-          mkdir -p "$HOME/fox_build/device/samsung/d2s"
-          cp -a "$GITHUB_WORKSPACE/device_tree/." "$HOME/fox_build/device/samsung/d2s/"
+          mkdir -p "$HOME/fox_build/device/samsung/$DEVICE"
+          cp -a "$GITHUB_WORKSPACE/device_tree/." "$HOME/fox_build/device/samsung/$DEVICE/"
 
       - name: Build OrangeFox recovery
         shell: bash
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           set +e
           set +o pipefail
           cd "$HOME/fox_build"
-          export FOX_BUILD_DEVICE=d2s
+          export FOX_BUILD_DEVICE="$DEVICE"
           source build/envsetup.sh
-          lunch twrp_d2s-eng || exit 1
+          lunch "twrp_${DEVICE}-eng" || exit 1
           mka -j"$(nproc --all)" adbd recoveryimage || exit 1
 
       - name: Package outputs (img, zip, Odin tar)
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
-          OUT_DIR="$HOME/fox_build/out/target/product/d2s"
+          OUT_DIR="$HOME/fox_build/out/target/product/$DEVICE"
           STAGE_DIR="$GITHUB_WORKSPACE/release_out"
           mkdir -p "$STAGE_DIR"
 
-          cp -v "$OUT_DIR/recovery.img" "$STAGE_DIR/"
-          (cd "$OUT_DIR" && tar -H ustar -c recovery.img > "$STAGE_DIR/OrangeFox-d2s-odin.tar")
+          cp -v "$OUT_DIR/recovery.img" "$STAGE_DIR/EternalOF-${DEVICE}-recovery.img"
+          (cd "$OUT_DIR" && tar -H ustar -c recovery.img > "$STAGE_DIR/EternalOF-${DEVICE}-odin.tar")
 
           shopt -s nullglob
           for f in "$OUT_DIR"/OrangeFox-*.zip "$OUT_DIR"/OrangeFox-*.img; do
@@ -111,15 +152,29 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OrangeFox-d2s-${{ inputs.fox_branch || '12.1' }}-${{ github.run_number }}
+          name: EternalOF-${{ matrix.device }}-${{ inputs.fox_branch || '12.1' }}-${{ github.run_number }}
           path: release_out/*
           retention-days: 30
 
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: ${{ inputs.create_release || startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download all device build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_out
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release_out
+
       - name: Create GitHub Release
-        if: ${{ inputs.create_release || startsWith(github.ref, 'refs/tags/v') }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}"
-          name: "${{ startsWith(github.ref, 'refs/tags/v') && format('EternalOF {0} (d2s)', github.ref_name) || format('EternalOF d2s (fox_{0}) #{1}', inputs.fox_branch || '12.1', github.run_number) }}"
+          name: "${{ startsWith(github.ref, 'refs/tags/v') && format('EternalOF {0} (Note 10 Series)', github.ref_name) || format('EternalOF Note 10 Series (fox_{0}) #{1}', inputs.fox_branch || '12.1', github.run_number) }}"
           files: release_out/*
           generate_release_notes: true
