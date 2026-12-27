@@ -1,13 +1,31 @@
-# OrangeFox Device Tree for Samsung Galaxy Note 10+ (d2s)
+# EternalOF — OrangeFox Recovery for Samsung Galaxy Note 10 Series (Exynos 9825)
 
-OrangeFox Recovery (`fox_12.1`) device tree for the Samsung Galaxy Note 10+ Exynos 9825 (`d2s`) with dynamic partitions support (LineageOS / AOSP).
+OrangeFox Recovery (`fox_12.1`) device trees for the Samsung Galaxy Note 10 series (Exynos 9825), supporting physical `ext4` and `erofs` partitions.
+
+## Supported Devices
+
+Each model has its own branch containing its device-specific kernel, DTBO, and screen configuration:
+
+| Codename / Branch | Model | Device |
+| --- | --- | --- |
+| `d1` | SM-N970F | Samsung Galaxy Note 10 |
+| `d1xks` | SM-N971N | Samsung Galaxy Note 10 5G (Korea) |
+| `d2s` *(default)* | SM-N975F | Samsung Galaxy Note 10+ |
+| `d2x` | SM-N976B | Samsung Galaxy Note 10+ 5G (Global) |
+| `d2xks` | SM-N976N | Samsung Galaxy Note 10+ 5G (Korea) |
 
 ## How to build
 
 ### Option 1: GitHub Actions (Recommended)
-1. Go to the **Actions** tab in this repository.
-2. Select **Build OrangeFox Recovery (d2s)** and click **Run workflow**.
-3. Download the generated `recovery.img`, `OrangeFox-*.zip`, and Odin-flashable `OrangeFox-d2s-odin.tar` from the workflow artifacts (or enable **Create GitHub Release**).
+The workflow builds **every supported Note 10 model** (`d1`, `d1xks`, `d2s`, `d2x`, `d2xks`) automatically from their respective branches:
+
+- **Automatic builds:** Pushing to `d2s` builds all 5 models and uploads their artifacts. Pushing a version tag (e.g. `v1.0.0`) builds all 5 models and publishes them together in a single **GitHub Release**.
+- **Manual builds:** Go to the **Actions** tab, select **Build OrangeFox Recovery (Note 10 Series)**, click **Run workflow**, and choose `all` (or a specific device), the OrangeFox branch (`12.1` or `11.0`), and whether to publish a GitHub Release.
+
+Each device produces:
+- `EternalOF-<device>-recovery.img`
+- `EternalOF-<device>-odin.tar` (Odin-flashable)
+- `OrangeFox-*.zip` (recovery-flashable)
 
 ### Option 2: Local build
 1. Sync OrangeFox `fox_12.1` using the official [OrangeFox sync script](https://wiki.orangefox.tech/dev/building):
@@ -20,26 +38,28 @@ cd sync
 ./orangefox_sync.sh --branch 12.1 --path ~/fox_12.1
 ```
 
-2. Clone this device tree into `device/samsung/d2s`:
+2. Clone the target device branch (`d1`, `d1xks`, `d2s`, `d2x`, or `d2xks`) into `device/samsung/<device>`:
 
 ```bash
+export DEVICE=d2s
 cd ~/fox_12.1
-git clone https://github.com/ByteKnight-glitch/EternalOF.git -b d2s device/samsung/d2s
+git clone https://github.com/ByteKnight-glitch/EternalOF.git -b "$DEVICE" "device/samsung/$DEVICE"
 ```
 
 3. Build:
 
 ```bash
-export FOX_BUILD_DEVICE=d2s
+export FOX_BUILD_DEVICE="$DEVICE"
 source build/envsetup.sh
-lunch twrp_d2s-eng
+lunch "twrp_${DEVICE}-eng"
 mka adbd recoveryimage
 ```
 
-The outputs (`recovery.img` and `OrangeFox-*.zip`) will be generated in `out/target/product/d2s/`.
+The outputs (`recovery.img` and `OrangeFox-*.zip`) will be generated in `out/target/product/$DEVICE/`.
 
-## Attribution
-This device tree is based on the Eternity TWRP / ExtremeXT tree and the TWRP & OrangeFox Open Source Projects, adapted for the Samsung Galaxy Note 10+ (`d2s`).
+## Credits & Attribution
+- **[ocin4ever](https://github.com/ocin4ever)** — for the original Eternity TWRP recovery base tree that this OrangeFox port is built on.
+- **ExtremeXT**, **The TWRP Open Source Project**, and **The OrangeFox Recovery Project** — for the upstream recovery sources and tools.
 
 ## Copyright
 
