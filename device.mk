@@ -14,9 +14,8 @@ PRODUCT_TARGET_VNDK_VERSION := 32
 # API
 PRODUCT_SHIPPING_API_LEVEL := 28
 
-# Dynamic partitions
-PRODUCT_USE_DYNAMIC_PARTITIONS := true
-PRODUCT_BUILD_SUPER_PARTITION := false
+# No dynamic partitions (d2s uses physical system/vendor/product/odm)
+PRODUCT_USE_DYNAMIC_PARTITIONS := false
 
 # fastbootd
 PRODUCT_PACKAGES += \

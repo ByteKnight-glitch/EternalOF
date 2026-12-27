@@ -34,7 +34,6 @@ BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/recovery_dtbo
 
 BOARD_KERNEL_CMDLINE := \
     androidboot.hardware=exynos9825 \
-    androidboot.super_partition=system \
     androidboot.selinux=permissive
 
 BOARD_MKBOOTIMG_ARGS := \
@@ -66,7 +65,7 @@ BOARD_ROOT_EXTRA_FOLDERS := \
     omr
 
 # Filesystem
-BOARD_SYSTEM_PARTITION_LIST := system system_ext odm product vendor
+BOARD_SYSTEM_PARTITION_LIST := system odm product vendor
 BOARD_PARTITION_LIST := $(call to-upper, $(BOARD_SYSTEM_PARTITION_LIST))
 
 $(foreach p, $(BOARD_PARTITION_LIST), $(eval BOARD_$(p)IMAGE_FILE_SYSTEM_TYPE := ext4))
@@ -88,7 +87,7 @@ BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
 # Recovery
-TARGET_RECOVERY_PIXEL_FORMAT := ABGR_8888
+TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
 RECOVERY_SDCARD_ON_DATA := true
 BOARD_SUPPRESS_SECURE_ERASE := true
@@ -100,7 +99,7 @@ BOARD_RECOVERY_IMAGE_PREPARE += \
     done;
 
 # TWRP specific build flags
-TW_DEVICE_VERSION := EternalOF_v3
+TW_DEVICE_VERSION := EternalOF_1.0.0
 TW_THEME := portrait_hdpi
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/panel/brightness"
 TW_MAX_BRIGHTNESS := 25500
